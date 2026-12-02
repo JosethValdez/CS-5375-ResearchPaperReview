@@ -78,6 +78,20 @@ In this paper, we attempt to replicate and improve on the results of a study tit
 
 \section{Methodology}
 
+Our methodology for testing AMIDES was separated into three stages. First, we reproduced the contamintated-training experiment (known as C4) in AMIDES with the publisher-given dataset (the SOCBED dataset). Second, we applied the inital AMIDES model to the public 'Malicious Cmd Line Samples' database from Splunk by Cisco. Third, we compated the original tuning procedure with a modified procedure that kept repeated command patters together. The new modified AMIDES model was intended to reduce the number of false alerts AMIDES gave on the SOCBED with different feature splits.
+
+A. Experminetal Setup
+The experimental setup stage was for the most part straightforward. Initally, we simply started the download for AMIDES from the Github repository in the inital researc paper (https://github.com/fkie-cad/amides). AMIDES runs on a docker, so we used Docker Desktop to run and build the program. The first build intially failed, due to using an outdated Dockerfile base image (python:3.11-slim-bullseye); we left all the code intact, and only used a new Dockerfile image that was up to date (python:3.11-slim-bookworm). This modification had no effect on any results for our experiment. We then met another obstacle; Windows Defender was preventing the download of some of the SOCBED data, since it was detecting the code as being potentially malicious. To circumvent this issue, we ran AMIDES on a Kali Linux virtual machine, using VirtualBox (obtained from https://www.kali.org/get-kali/#kali-virtual-machines). After these steps, we were successfully able to replicate the AMIDES test results with the SOCBED dataset.
+
+The research team that built AMIDES reported test results with 100% precision, and 70% recall. The research team used a dataset of 512 evasion examples, and 74.4 million benign events. It correctly classified all benign events, and 358 out of the 512 evasion examples. The precision specifcally seemed to be remarkable. Unfortunately, the dataset that the research team used consisted of proprietary event logs, and so they were unable to publicly release the dataset. Thankfully, the research team created their own data, enter the SOCBED dataset. 
+
+B. SOCBED C4 Replication
+
+The research paper comes with 5 research claims: C1 and C2 are for detection performance and benchmark comparison, C3 is for identifying which detection rule was likely evaded, C4 is for testing how accurate the detection holds up when attacks are mislabeled in training data, and C5 is for testing other log types. The first part of our experiment was mainly focused on C4 and its replication.
+
+AMIDES lets us specifcally test C4 by running a built-in script called
+
+
 
 \section{Results and Analysis}
 
@@ -89,6 +103,9 @@ In this paper, we attempt to replicate and improve on the results of a study tit
 
 
 \section*{References}
-
+https://github.com/fkie-cad/amides
+https://www.kali.org/get-kali/#kali-virtual-machines
+https://www.usenix.org/conference/usenixsecurity24/presentation/uetz
+https://research.splunk.com/attack_data/c503c2fe-7936-11ec-a7f6-acde48001122/
 
 \end{document}
