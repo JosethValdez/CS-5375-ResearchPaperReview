@@ -122,6 +122,15 @@ This is your main improvement result. Both models were trained on the same PC sp
 
 \section{Improvements/Innovations}
 
+A. Improvements and Limitations
+As we further analyzed and dissected the AMIDES training model, we saw several limitations with our implementation of the AMIDES-grouped, and saw room for improvement for both the original implementation and our own. These limitations and potential improvemnet mainly come from the algorithmic opimization of the training model, to resource and time complexity analysis of different runs, to dataset integrity and availabilty.
+ 
+A.1
+To begin with, we can start with actual optimization of the algorithm AMIDES depends on. The tokenizer that receives the command line input could use some improvement; it could be expanded to recognize a wider variety of inputs. For example, the Splunk dataset and SOCBED dataset effectively have the same parameters that AMEDIS needs, but we have to preprocess Splunk to get rid of extra features. Also, the compatible input vectors from Splunk are differently named than the SOCBED; though trivial for our particular experiment, it is something that could be improved on if AMIDES would ever be reach commercial deployment.
+ 
+The TD-IDF vectorizer improvements are also very straightforward; the vectorizer can be programmed to simply recognize a wider variety of tokens. At the current version of AMIDES, it recognized 854 features, which in this case represent Windows command line instructions. This is most definitely not a fully exhaustive list; Windows updates might bring more commands, and installing applications adds more instructions that could theoretically be added to our vectorizer. AMIDES is also only compatible with Windows operating systems commands; it cannot support most commands from any other relevants operating system. A reasonable improvement in this area would include support for common installed libraries, such as python, github, ssl, ssh, docker, java, etc.
+
+The SVM model improvements are less straightforward; they are dependent on analysis of different training configurations, and would likely need moderate amount of work to find grounded optimization. There are two main aspects where the SVM model could be improved; the number of k-folds, and modifications to the regularization parameter. Multiple runs on the same trained SVM, but with a differnet number of folds can perform varyingly different. It is common consensus that in traditional machine learning, a value of k=5 is appropriate; however, this does not confirm that this is an ideal for our type of SVM model. The other point of interest where the SVM model could see improvement is in its regularization parameter (known as C in AMIDES). Theoretically, C should be optimal already, since the SVM machine deterministcally chooses the lower f1 measure per vectorization, or k-fold. However, given the non-negligble disparity between the regularzation paramter in AMIDES (1.599) and AMIDES-grouped (1.206),
 
 \section{Conclusion and Future Work}
 
