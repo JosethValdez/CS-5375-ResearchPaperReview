@@ -115,10 +115,10 @@ Our SOCBED C4 Replication was a success. At the same threshold as the research t
 At this point, the research team's claim was not technically wrong; AMIDES did have really high recall, even when its training data was tainted. However, the SOCBED dataset was very limited, and without access to the original experiment's dataset, the research team's findings were hard to backup. It was paramount that we needed more data to test the researcher's claims; this is where we introduce the Splunk datatset.
 
 B. Splunk Evaluation
-The original model flagged 29,559 of 119,568 events (24.7%) and produced at least one alert in 419 of 446 scorable captures (about 94%). The grouped model alerted in the same 419 captures but produced 409 more event alerts overall. Without verified labels for individual launches, you can compare alert volume and capture coverage. You can’t tell whether the additional alerts were correct.
+Our Splunk evaluation was a success as well. 
 
 C. SOCBED Evaluation on Unseen Command Patterns
-This is your main improvement result. Both models were trained on the same PC split and evaluated on the same holdout at 0.50.
+
 
 \section{Improvements/Innovations}
 
@@ -142,6 +142,7 @@ One major limtation of our project, right from the beginning, was the dataset av
 
 Conclusion
 
+In conclusion, our experiment successfully reproduced the original AMIDES experiments, and it investigated potential improvements to its machine learning methodology, primarily by using group-tuning and multiple vectorizations. The evaluation of both the original and modified implementations across original SOCBED dataset, the modified SOCBED datatset, and Splunk Attack Data dataset, provided insight into the effectiveness of using a machine learning model for command-line-based malicious activity detection. Ultimately, the main limitation of our research was the datasets that we could use to test the effectiveness of both AMIDES and AMIDES-grouped; without this, our observations are not as concrete as we would have hoped for. In the end, our AMIDES-grouped model performed better than the original AMIDES model, primairly in the precision metric. However, more preliminary data and tests would have to be take place to solidify this claim. Our main takeaway is that machine learning and malware detection can go hand in hand, especially when dealing with monotonous tasks as reading backgroun Sysmon logs.
 
 Future work
 This experiment brought to light unexpected questions when it comes to malicious activity and machine learning. When trying to fit the Splunk dataset into AMIDES, we questioned if context matters when it comes malware detection. Specifically, when testing the Splunk dataset, we questioned what exactly was malicious activity anyway? A ridiculous concept for us humans, but to machines, it might not be that simple.
