@@ -9,6 +9,12 @@
 }
 \makeatother
 
+\usepackage{array}
+\usepackage{float}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{algorithmic}
@@ -19,7 +25,8 @@
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
 
-\title{Machine Learning for SIEM Rule Evasion Detection: Analysis and Improvements of AMIDES\\
+\title{You Cannot Escape Me: Detecting Evasions
+of SIEM Rules in Enterprise Networks\\
 
 \thanks{}
 }
@@ -70,26 +77,40 @@ kdllamas@miners.utep.edu}
 \maketitle
 
 \section{Introduction and Background}
-Cyberattacks have been a constant source of stress regarding the security of enterprise networks and the data they hold. An attacker only needs to successfully exploit a single vulnerability to secure a foothold in an organization's digital infrastructure, and that in itself can lead not only to significant financial loss for the organization, but also to lasting reputational damage from which the organization may not recover. Preventative measures have not been shown to be sufficient to address the threat of persistent and adaptive attackers, since such measures typically not only require correct configuration and ongoing maintenance but also rely on the ability of the team behind the systems to correctly anticipate all potential vulnerabilities before they can be exploited.
+Cyberattacks have been a constant source of stress regarding the security of enterprise networks and the data they hold. An attacker only needs to successfully exploit a single vulnerability to secure a foothold in an organization's digital infrastructure, and that in itself can lead not only to significant financial loss for the organization, but also to lasting reputational damage from which the organization may not recover. Preventive measures have not been shown to be sufficient to address the threat of persistent and adaptive attackers, since such measures typically not only require correct configuration and ongoing maintenance but also rely on the ability of the team behind the systems to correctly anticipate all potential vulnerabilities before they can be exploited.
 
-Because preventive measures sooner or later fail, organizations also implement detective controls, typically in the form of rule-based systems that can provide a type of insight on the suspicious activity that has bypassed the preventive controls by matching incoming and outgoing activity against sets of predefined rules. Unfortunately, a rule can only successfully detect malicious activity with the signature it was designed to identify. This makes it possible for attacker to still be able to access an organization’s enterprise network without detection using the same attack vector a rule attempted to block by only slightly modifying the approach.
+Because preventive measures sooner or later fail, organizations also implement detective controls, typically in the form of rule-based systems that can provide a type of insight on the suspicious activity that has bypassed the preventive controls by matching incoming and outgoing activity against sets of predefined rules. Unfortunately, a rule can only successfully detect malicious activity with the signature it was designed to identify. This makes it possible for an attacker to still access an organization's enterprise network without detection, using the same attack vector a rule attempted to block, by only slightly modifying the approach.
 
-In this paper, we attempt to replicate and improve on the results of a study titled *You Cannot Escape Me: Detecting Evasions of SIEM Rules in Enterprise Networks*, conducted by a team of security researchers from Fraunhofer FKIE, the University of Göttingen, and RWTH Aachen University. The authors of the study addressed the limitations of typical rule-based detection systems by conducting an analysis of 292 publicly available and widely used Sigma rules, an open-source signature format used to write rules for detection systems. The analysis demonstrated that at least 44\% of the rules could be partially or completely bypassed with only slight modifications, such as inserting ignored characters, omitting command components, reordering arguments, and recoding arguments. Their attempt to remedy this situation was to propose a machine learning approach called adaptive misuse detection, which compares incoming activity against existing detection rules and known-benign events to identify malicious activity that closely resembles a known attack pattern but does not trigger any alerts from existing detection rules, suggesting that an attacker may have attempted to evade a particular rule. 
+In this paper, we attempt to replicate and expand on the results of a study titled You Cannot Escape Me: Detecting Evasions of SIEM Rules in Enterprise Networks, conducted by a team of security researchers from multiple academic institutions located in Germany. The authors of the study addressed the typical vulnerabilities to which rule detection systems are subjected by performing a series of tests on 292 of the most popular and widely used Sigma rules typically used in detection systems. The results indicated that nearly half of all rules could be bypassed by only making simple changes to the attack approach, such as changing how a command is structured by inserting ignored characters, omitting unnecessary characters, reordering arguments, or recoding arguments. The researchers' suggested solution to this issue was a machine learning approach where a classifier could detect rule evasions by comparing incoming events against existing detection rules and known benign events. To demonstrate the effectiveness their approach could have, they designed a publicly available prototype called AMIDES, which detected 70\% of 512 hand-crafted evasions without raising any false alerts.
 
 \section{Methodology}
-
 Our methodology for testing AMIDES was separated into three stages. First, we reproduced the contamintated-training experiment (known as C4) in AMIDES with the publisher-given dataset (the SOCBED dataset). Second, we applied the inital AMIDES model to the publically available 'Splunk Attack Data' database from Splunk, by Cisco. Third, we compated the original tuning procedure with a modified procedure that kept repeated command patters together. The new modified AMIDES model was intended to reduce the number of false alerts AMIDES gave on the SOCBED with different feature splits.
 
 A. Experminetal Setup
-The experimental setup stage was for the most part straightforward. Initally, we simply started the download for AMIDES from the Github repository in the inital researc paper (https://github.com/fkie-cad/amides). AMIDES runs on a docker, so we used Docker Desktop to run and build the program. The first build intially failed, due to using an outdated Dockerfile base image (python:3.11-slim-bullseye); we left all the code intact, and only used a new Dockerfile image that was up to date (python:3.11-slim-bookworm). The base image change allowed the build to complete, and had no effect on the AMIDES source code. We then met another obstacle; Windows Defender was preventing the download of some of the SOCBED data, since it was detecting the code as being potentially malicious. To circumvent this issue, we ran AMIDES on a Kali Linux virtual machine, using VirtualBox (obtained from https://www.kali.org/get-kali/#kali-virtual-machines). After these steps, we were successfully able to replicate the AMIDES test results with the SOCBED dataset.
+The experimental setup stage was for the most part straightforward. Initially, we simply started the download for AMIDES from the GitHub repository in the initial research paper (https://github.com/fkie-cad/amides). AMIDES runs on a docker, so we used Docker Desktop to run and build the program. The first build initially failed, due to using an outdated Dockerfile base image (python:3.11-slim-bullseye); we left all the code intact, and only used a new Dockerfile image that was up to date (python:3.11-slim-bookworm). The base image change allowed the build to complete, and had no effect on the AMIDES source code. We then met another obstacle; Windows Defender was preventing the download of some of the SOCBED data, since it was detecting the code as being potentially malicious. To circumvent this issue, we ran AMIDES on a Kali Linux virtual machine, using VirtualBox (obtained from https://www.kali.org/get-kali/\#kali-virtual-machines). After these steps, we were successfully able to replicate the AMIDES test results with the SOCBED dataset.
 
 B. AMIDES C4 Replication using SOCBED
 
-The research team that built AMIDES reported test results with 100% precision, and 70% recall. The research team used a dataset of 512 evasion examples, and 74.4 million benign events. It correctly classified all benign events, and 358 out of the 512 evasion examples. The precision specifcally seemed to be remarkable. Unfortunately, the dataset that the research team used consisted of proprietary event logs, and so they were unable to publicly release the dataset. Thankfully, the research team created their own data, enter the SOCBED dataset. 
+The research team that built AMIDES reported test results with 100\% precision, and 70\% recall. The research team used a dataset of 512 evasion examples, and 74.4 million benign events. It correctly classified all benign events, and 358 out of the 512 evasion examples. The precision specifcally seemed to be remarkable. Unfortunately, the dataset that the research team used consisted of proprietary event logs, and so they were unable to publicly release the dataset. Thankfully, the research team created their own data, enter the SOCBED dataset. 
 
 The research paper comes with 5 research claims: C1 and C2 are for detection performance and benchmark comparison, C3 is for identifying which detection rule was likely evaded, C4 is for testing how accurate the detection holds up when attacks are mislabeled in training data, and C5 is for testing other log types. The first part of our experiment was mainly focused on C4 and its replication.
 
-AMIDES lets us specifcally test C4 by running a built-in script called tainted_training.sh. We started with the C4 experiment using the SOCBED data included within AMIDES. C4 tests what happens when some attack examples end up in the training data labeled as benign. We ran 10 iterations at each of the three contamination levels: 10%, 20%, and 30%. These percentages refer to the pool of five evasion examples. At 10% and 20%, one example went into training and four remained for testing. At 30%, two went into training and three remained.
+AMIDES lets us specifcally test C4 by running a built-in script called \texttt{tainted\_training.sh}. We started with the C4 experiment using the SOCBED data included within AMIDES. C4 tests what happens when some attack examples end up in the training data labeled as benign. We ran 10 iterations at each of the three contamination levels: 10\%, 20\%, and 30\%. These percentages refer to the pool of five evasion examples. At 10\% and 20\%, one example went into training and four remained for testing. At 30\%, two went into training and three remained.
+
+\begin{table}[htbp]
+\caption{C4 Contamination Levels (5 Evasions, 10 Iterations Each)}
+\label{tab:c4setup}
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Contamination} & \textbf{In Training} & \textbf{In Testing} & \textbf{Total} \\
+\hline
+10\% & 1 & 4 & 5 \\
+20\% & 1 & 4 & 5 \\
+30\% & 2 & 3 & 5 \\
+\hline
+\end{tabular}
+\end{table}
 
 C. Splunk, Sysmon, and the inner works of AMIDES
 
@@ -97,31 +118,181 @@ In order to find another suitable dataset, we first have to analyze how SIEM rul
 
 For this experiment, we focused on what happens when a program starts in Window (AKA a process creation). The command line is useful because it shows both what program was launched and what arguments it was given. Sysmon, a Windows monitoring tool, records this information in a process creation event (Event ID 1). Our AMIDES model uses the CommandLine field from that event. It breaks the command line into tokens and converts them into numbers using TF-IDF (Term Frequency-Inverse Document Frequency). The SVM uses those numbers to produce a score. AMIDES scales that score and compares it with an alert threshold. In our experiments and the research team's final results, a score of 0.50 or higher triggered an alert. In order to test AMIDES on a separate dataset, it was apparent we needed a source of recorded process command lines. For this, we used Windows Sysmon logs from Splunk Attack Data
 
-The "Splunk Attack Data" database (https://research.splunk.com/attack_data/c503c2fe-7936-11ec-a7f6-acde48001122/) had a very compatible format for AMIDES. The Splunk files we analyzed contained Sysmon events in XML (Extensible Markup Language) format. Each process creation event included an event type (EventID), a record identifier (EventRecordID), and fields such as Image, ParentImage, and CommandLine. The Image field identifies the executable that ran, while CommandLine contains the text used to launch it, including any arguments it may have.
+The ``Splunk Attack Data'' database
+(https://research.splunk.com/attack\_data/c503c2fe-7936-11ec-a7f6-acde48001122/)
+had a very compatible format for AMIDES. The Splunk files we analyzed contained Sysmon events in XML (Extensible Markup Language) format. Each process creation event included an event type (EventID), a record identifier (EventRecordID), and fields such as Image, ParentImage, and CommandLine. The Image field identifies the executable that ran, while CommandLine contains the text used to launch it, including any arguments it may have.
 
 In order to prepare the Splunk database for AMIDES, we wrote a Python script to read the XML logs, specifically the process creation records (Event ID 1). The Sysmon Event ID 1 is suitable for AMIDES, because it records process launches and includes the command-line text required by the model. We decoded any XML escape characters and wrote each command line as a JSON string on its own line, which is the input format expected by AMIDES, specifcally in its normalize.py script. Then, the normalizer converts each command into a comma-separated list of tokens, which is then used by the TF-IDF vectorizer saved from the SOCBED training to turn those tokens into the numerical features the SVM has been trained on.
 
-We then scored the prepared Splunk command lines using the AMIDES model saved from the first 10% contamination run on SOCBED. We kept the model fixed, and used the same alert threshold of 0.50. We saved each score alongside its capture path and Sysmon record ID, so that we could trace alerts back to the original log. Splunk captures conatined varying amounts of Sysmon records, so we needed to introduce two types of alerts for this dataset. The first alert simply contained the individual Sysmon records that were flagged; this in and of itself is not super useful, because not every Sysmon record in a Splunk caputre might be malicious (i.e. a benign command running in the background). The second one contained all the Sysmon records, flagged or unflagged, from that specific Splunk capture; this was more useful, since it helped determine how many processes were flagged in different malicious or suspicious behavior.
+We then scored the prepared Splunk command lines using the AMIDES model saved from the first 10\% contamination run on SOCBED. We kept the model fixed, and used the same alert threshold of 0.50. We saved each score alongside its capture path and Sysmon record ID, so that we could trace alerts back to the original log. Splunk captures conatined varying amounts of Sysmon records, so we needed to introduce two types of alerts for this dataset. The first alert simply contained the individual Sysmon records that were flagged; this in and of itself is not super useful, because not every Sysmon record in a Splunk caputre might be malicious (i.e. a benign command running in the background). The second one contained all the Sysmon records, flagged or unflagged, from that specific Splunk capture; this was more useful, since it helped determine how many processes were flagged in different malicious or suspicious behavior.
 
 D. AMIDES and Unseen Command Patterns
 
 In order to test the high recall claim that the research team asserted, we first wanted to see how AMIDES handled benign commands it had never seen during training. In this part of the experiment, we combined the original benign SOCBED training and validation files. This gave us 701 events across 99 unique normalized command patterns. We shuffled the patterns using a random seed 2026 (using a fixed random seed of 2026 so the split could later be reproduced) and splits them roughly 80/20. Essentially, if the same normalized command appeared ten times, all ten records went into either training or validation. The training set contained 615 benign events across 79 patterns, and the validation set contained 86 benign events across 20 unseen patterns. We used this split to evaluate how AMIDES handled benign commands it had never seen during training. The validation set also included four held-out evasion examples so we could measure recall.
 
+\begin{table}[htbp]
+\caption{Benign Training and Validation Split}
+\label{tab:split}
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Set} & \textbf{Events} & \textbf{Unique Patterns} & \textbf{Held-out Evasions} \\
+\hline
+Training & 615 & 79 & -- \\
+Validation & 86 & 20 & 4 \\
+\hline
+\textbf{Total} & \textbf{701} & \textbf{99} & \textbf{4} \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    blk/.style={draw, thin, rectangle, text width=2.0cm, minimum height=0.8cm,
+                align=center, font=\footnotesize, inner sep=3pt},
+    arr/.style={-{Latex[length=4pt,width=3pt]}, thin},
+    node distance=0.45cm and 0.45cm]
+
+% top row
+\node[blk] (xml)  {Sysmon logs};
+\node[blk, right=of xml]  (json) {Event ID 1 to JSON};
+\node[blk, right=of json] (norm) {normalize.py};
+
+% bottom row
+\node[blk, below=0.7cm of norm] (tfidf) {TF-IDF};
+\node[blk, left=of tfidf]       (svm)   {Linear SVM};
+\node[blk, left=of svm]         (out)   {Threshold 0.50};
+
+\draw[arr] (xml) -- (json);
+\draw[arr] (json) -- (norm);
+\draw[arr] (norm) -- (tfidf);
+\draw[arr] (tfidf) -- (svm);
+\draw[arr] (svm) -- (out);
+\end{tikzpicture}
+\caption{Splunk data preparation and scoring with AMIDES.}
+\label{fig:pipeline}
+\end{figure}
+
+
+
 \section{Results and Analysis}
-
 A. SOCBED C4 Replication
-Our SOCBED C4 Replication was a success. At the same threshold as the research team 0.50, AMIDES correctly classified all 351 benign events in each run and caught every evasion example it was tested on. This gave us 100% precision and recall across all 30 runs. However, we found these conclusions to be rather weak; the SOCBED dataset only has 5 malicious example. Incorrectly classifying one of them would lead to a 75% recall, which is a drastic difference. 
-
-At this point, the research team's claim was not technically wrong; AMIDES did have really high recall, even when its training data was tainted. However, the SOCBED dataset was very limited, and without access to the original experiment's dataset, the research team's findings were hard to backup. It was paramount that we needed more data to test the researcher's claims; this is where we introduce the Splunk datatset.
-
+Our replication of the SOCBED C4 experiment was successful, as AMIDES was able to detect all held-out evasion examples while producing no false alerts at the same threshold of 0.50 used by the original researchers. We conducted 30 experimental runs, with 10 iterations at each contamination level of 10\%, 20\%, and 30\%. At the 10\% and 20\% levels, four evasion examples remained available for testing, while the 30\% level left three. Across these runs, AMIDES correctly classified all 351 benign validation events per run and successfully identified every held-out evasion. This resulted in 100\% precision and recall for the examples evaluated in our replication.
+Although these results were encouraging, they also demonstrated a limitation of the available SOCBED dataset. The original researchers evaluated AMIDES using 512 handcrafted evasions and approximately 74.4 million benign events, while our reproduction relied on a much smaller dataset containing only five evasion examples. Because of this difference, our results cannot be considered a direct reproduction of the original study's full-scale detection performance. With so few malicious examples available, failing to detect even one would significantly change the reported recall. Therefore, while the experiment demonstrated that AMIDES could maintain its detection performance under the tested contamination conditions, additional evaluation was necessary to understand how well it would perform with a wider variety of commands and unfamiliar activity.
 B. Splunk Evaluation
-Our Splunk evaluation was a success as well. 
-
+The next stage of our experiment focused on evaluating AMIDES using Splunk Attack Data, which provided an opportunity to test the model with a different source of Windows security logs. Unlike the SOCBED dataset used during the initial experiments, Splunk contained Sysmon logs collected from various attack simulations. We specifically focused on process creation events, identified by Sysmon Event ID 1, because they contain the command-line information required by AMIDES. After extracting and preprocessing these records, we evaluated them using the previously trained models and the same detection threshold of 0.50.
+Of the 516 attack captures available, 446 were successfully recognized and processed during our evaluation. These captures contained a total of 119,568 process creation records. The original AMIDES model flagged 29,559 events, representing approximately 24.7\% of the records, while our modified AMIDES-grouped model flagged 29,968 events, or approximately 25.1\%. Despite the difference in the number of individual alerts, both models generated at least one alert in the same 419 captures, leaving 27 captures without any flagged events. This indicated that both implementations could process the additional dataset and identify potentially suspicious command-line activity across a substantial portion of the attack captures.
+However, these results presented an important limitation when evaluating detection accuracy. Although the Splunk captures were associated with attack simulations, this did not necessarily mean that every process recorded within them was malicious. For example, an attack simulation could generate normal background processes alongside the actual malicious commands. Since the dataset did not provide verified malicious or benign labels for every individual process creation record, we could not reliably determine how many alerts were true positives or false positives. Similarly, generating at least one alert within a capture did not necessarily confirm that the actual malicious activity had been identified.
+For this reason, the Splunk results were useful for examining how AMIDES behaved when processing a different dataset, but they were not sufficient to establish which model was more accurate. The grouped implementation generated 409 additional event-level alerts, but this difference alone does not indicate an improvement in detection performance. Without verified labels, we cannot determine whether those additional alerts represented previously missed malicious commands or normal activity incorrectly classified as suspicious. This limitation demonstrated the importance of using properly labeled datasets when evaluating machine learning models for cybersecurity applications.
 C. SOCBED Evaluation on Unseen Command Patterns
+The final stage of our evaluation focused on determining how well AMIDES performed when encountering command patterns that were not included in its training data. To accomplish this, we modified the SOCBED dataset by separating identical normalized commands into groups and ensuring that these groups did not overlap between training and validation. The resulting dataset contained 615 benign training records across 79 unique command patterns and 86 benign validation records across 20 previously unseen patterns. We also included four held-out evasion examples to evaluate whether the models could maintain their ability to detect malicious activity.
+We compared the original AMIDES implementation against our modified AMIDES-grouped implementation using this dataset. Both models successfully detected all four held-out evasions, maintaining a recall of 100\%. However, their performance differed significantly when classifying benign commands. The original AMIDES model incorrectly flagged 48 of the 86 benign validation records, resulting in a false-positive rate of approximately 55.8\%. In comparison, AMIDES-grouped produced only 15 false alerts, reducing the false-positive rate to approximately 17.4\%. This represented 33 fewer false alerts, or a relative reduction of approximately 68.8\%.
 
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    width=0.95\columnwidth,
+    height=5.5cm,
+    bar width=30pt,
+    ymin=0, ymax=62,
+    ylabel={False alerts},
+    symbolic x coords={AMIDES, AMIDES-grouped},
+    xtick=data,
+    enlarge x limits=0.45,
+    ymajorgrids,
+    grid style={gray!30},
+    tick label style={font=\footnotesize},
+    label style={font=\footnotesize},
+    point meta=explicit symbolic,
+    nodes near coords,
+    nodes near coords style={font=\footnotesize},
+]
+\addplot[fill=gray!55, draw=black]
+    coordinates {
+        (AMIDES,48) [48 (55.8\%)]
+        (AMIDES-grouped,15) [15 (17.4\%)]
+    };
+\end{axis}
+\end{tikzpicture}
+\caption{False alerts on the modified SOCBED validation set.}
+\label{fig:fp}
+\end{figure}
+
+
+
+\begin{table}[htbp]
+\caption{Results on the Modified SOCBED Split}
+\label{tab:grouped}
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Metric} & \textbf{AMIDES} & \textbf{AMIDES-grouped} \\
+\hline
+Evasions detected & 4/4 & 4/4 \\
+False alerts (of 86) & 48 & 15 \\
+False-positive rate & 55.8\% & 17.4\% \\
+Precision & 7.7\% & 21.1\% \\
+Recall & 100\% & 100\% \\
+F1-score & 0.143 & 0.348 \\
+\hline
+\end{tabular}
+\end{table}
+
+The reduction in false positives also improved the model's precision and F1-score. The original AMIDES implementation achieved a precision of 7.7\% and an F1-score of 0.143, while AMIDES-grouped increased precision to 21.1\% and the F1-score to 0.348. These results were particularly important because both models continued detecting the same four evasion examples. In other words, our modification reduced the number of benign commands incorrectly classified as suspicious without sacrificing detection performance on the malicious examples included in this experiment.
+We believe this improvement was largely associated with changes to the training and validation process rather than the underlying classification algorithm. By keeping identical commands together during cross-validation and fitting TF-IDF separately within each training fold, we reduced the possibility of information from repeated command patterns influencing validation results. This provided a more meaningful evaluation of the model's ability to generalize to unfamiliar commands.
+Overall, the modified SOCBED experiment provided the strongest evidence supporting our approach. While the original SOCBED experiment produced nearly perfect results under its evaluation conditions, testing with unseen command patterns revealed a much higher false-positive rate. Our grouped tuning approach helped address this limitation while maintaining the detection of all four held-out evasions. However, given the limited number of malicious examples and the relatively small validation dataset, further testing would be necessary before concluding that this improvement would consistently carry over to larger enterprise environments.
+
+\begin{table}[htbp]
+\caption{Original AMIDES Results vs. Our Replication}
+\label{tab:replication}
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Metric} & \textbf{Original Study} & \textbf{Our Replication} \\
+\hline
+Dataset & Proprietary logs & SOCBED \\
+Evasions available & 512 & 5 \\
+Evasions tested per run & 512 & 3--4 \\
+Benign events tested per run & 74.4 million & 351 \\
+Threshold & 0.50 & 0.50 \\
+Precision & 100\% & 100\% \\
+Recall & 70\% (358/512) & 100\% \\
+Runs & -- & 30 \\
+\hline
+\end{tabular}
+\end{table}
+
+
+\begin{table}[H]
+\caption{Results on Splunk Attack Data}
+\label{tab:splunk}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{1.2in}|>{\centering\arraybackslash}p{1.0in}|>{\centering\arraybackslash}p{1.0in}|}
+\hline
+\textbf{Metric} & \textbf{AMIDES} & \textbf{AMIDES-grouped} \\
+\hline
+Captures (total) & 516 & 516 \\
+\hline
+Captures recognized & 446 & 446 \\
+\hline
+Captures with $\geq$1 flag & 419 & 419 \\
+\hline
+Captures missed & 27 & 27 \\
+\hline
+Total events & 119,568 & 119,568 \\
+\hline
+Events flagged & 29,559 (24.7\%) & 29,968 (25.1\%) \\
+\hline
+\end{tabular}
+\end{table}
 
 \section{Improvements/Innovations}
-
 Improvements and Limitations
 As we further analyzed and dissected the AMIDES training model, we saw several limitations with our implementation of the AMIDES-grouped, and saw room for improvement for both the original implementation and our own. These limitations and potential improvemnet mainly come from the algorithmic opimization of the training model, to resource and time complexity analysis of different runs, to dataset integrity and availabilty.
  
@@ -136,10 +307,31 @@ B. Time and Space Complexity
 Another point of interest for limitations that we discovered was the resource-driven. In our newly introduced version of AMIDES-grouped, we specifically had to apply vectorization after each of the k-fold iteration. Of course, we know that the number of k-folds cannot be too high; that would cause the model to overfit. However, we did not test for the space and time complexity of the algorithm. It is important to note that as the number of examples grows to a more commercial level, the amount of time vectorization takes per entry increases, and so does the sotrage requirement for k-folds. Given how high-volume SIEM systems are in nature, specifically at the industrial level, these types of metrics could be measured to make the model appealing. It is very interesting to consider the possibility of a version of AMIDES working at a line-rate for an enterpise network; it gives it a much more practical application rather than its current sandboxed use case.
 
 C. Dataset Availabilty and Integrity
-One major limtation of our project, right from the beginning, was the dataset availbilty. Running AMIDES with the SOCBED dataset that the research team provided was easy, and rather uninformative. Specifcally, the amount of examples that were malicious. With such a small subset of actually malicious data, the claim that the research team was hard to back up; misclassifying just one example would drop the performance metrics of AMIDES significantly. It was very apparent that we would need more data, which is when we found the Splunk Attack Data dataset. The format for the entries for SOCBED and Splunk were very similar; Splunk had all the required tokens that AMIDES required. The only problem with the Splunk database was the integrity of it. The Splunk database consisted of 516 malicious Sysmon captures. Out of the 516 captures, after preprocessing, AMIDES was able recognize 446. The model then flagged at least 1 event for 419 captures; it missed 27 captures. One thing to note is that captures had different amount of events that could be detcted. In total, Splunk had 119,568 distinct events across the 446 captures that ran through the model. AMIDES raised flags for 29,559 (24.7%) of the individual events, and AMIDES-grouped raised 29,968 (25.1%). This inintally makes it look like the original AMIDES model was better, it had lower raised alerts with the same accuracy. However, this conclusion is misleading; all Sysmon captures were identified as being malicious, but the individual commands in that capture were essentially unclassified. This goes against the fundmanetal reasoning behind machine learning; if an input cannot be directly matched to an output, then any metric fails. With the whole capture in mind, both AMIDES models did the same, but individually, the behavior is undefined. This limitation of the Splunk dataset left us with only the SOCBED (and modified SOCBED) dataset to properly attribute a score for indivudal inputs, which brings us to our next topic; innovations
+One major limtation of our project, right from the beginning, was the dataset availbilty. Running AMIDES with the SOCBED dataset that the research team provided was easy, and rather uninformative. Specifcally, the amount of examples that were malicious. With such a small subset of actually malicious data, the claim that the research team was hard to back up; misclassifying just one example would drop the performance metrics of AMIDES significantly. It was very apparent that we would need more data, which is when we found the Splunk Attack Data dataset. The format for the entries for SOCBED and Splunk were very similar; Splunk had all the required tokens that AMIDES required. The only problem with the Splunk database was the integrity of it. The Splunk database consisted of 516 malicious Sysmon captures. Out of the 516 captures, after preprocessing, AMIDES was able recognize 446. The model then flagged at least 1 event for 419 captures; it missed 27 captures. One thing to note is that captures had different amount of events that could be detcted. In total, Splunk had 119,568 distinct events across the 446 captures that ran through the model. AMIDES raised flags for 29,559 (24.7\%) of the individual events, and AMIDES-grouped raised 29,968 (25.1\%). This inintally makes it look like the original AMIDES model was better, it had lower raised alerts with the same accuracy. However, this conclusion is misleading; all Sysmon captures were identified as being malicious, but the individual commands in that capture were essentially unclassified. This goes against the fundmanetal reasoning behind machine learning; if an input cannot be directly matched to an output, then any metric fails. With the whole capture in mind, both AMIDES models did the same, but individually, the behavior is undefined. This limitation of the Splunk dataset left us with only the SOCBED (and modified SOCBED) dataset to properly attribute a score for indivudal inputs, which brings us to our next topic; innovations.
+
+\begin{table}[H]
+\caption{Comparison of the Two Datasets}
+\label{tab:datasets}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.75in}|>{\raggedright\arraybackslash}p{1.0in}|>{\raggedright\arraybackslash}p{1.35in}|}
+\hline
+\textbf{Property} & \textbf{SOCBED} & \textbf{Splunk Attack Data} \\
+\hline
+Attributes & Image, parent image, user, command line & Event ID, process ID, channel, directory, time, parent ID, parent command line, command line \\
+\hline
+Malicious examples & 5 evasions & 516 captures \\
+\hline
+Event-level labels & Yes & No \\
+\hline
+Preprocessing & None & XML parsing, JSON conversion \\
+\hline
+\end{tabular}
+\end{table}
 
 \section{Conclusion and Future Work}
-
 Conclusion
 
 In conclusion, our experiment successfully reproduced the original AMIDES experiments, and it investigated potential improvements to its machine learning methodology, primarily by using group-tuning and multiple vectorizations. The evaluation of both the original and modified implementations across original SOCBED dataset, the modified SOCBED datatset, and Splunk Attack Data dataset, provided insight into the effectiveness of using a machine learning model for command-line-based malicious activity detection. Ultimately, the main limitation of our research was the datasets that we could use to test the effectiveness of both AMIDES and AMIDES-grouped; without this, our observations are not as concrete as we would have hoped for. In the end, our AMIDES-grouped model performed better than the original AMIDES model, primairly in the precision metric. However, more preliminary data and tests would have to be take place to solidify this claim. Our main takeaway is that machine learning and malware detection can go hand in hand, especially when dealing with monotonous tasks as reading backgroun Sysmon logs.
@@ -151,13 +343,9 @@ Context-aware Detection
 When analyzing the Splunk database, we encountered interesting parameters. Specifcally, the additional parameters that the Sysmon records had that the SOCBED entries did not. SOCBED consisted of only attributes; an image, a parent image, a user, and a command line entry. However, the Splunk dataset contained event IDs, process IDs, channels, current directory, time, and even parent IDs and their command line entries. We realized that if given more context and more features, perhaps AMIDES would be able to perform better against unseen data, if the parent behavior seemed familiar to some extent
 
 Malicious Activity and Ground Truth
-Our research for this project left us with more questions than we began. In the realm of cybersecurity, we know that malicious activity is any unauthorized activity that seeks to compromise or impair the confidentiality, integrity, or availabilty of a computer or network system (see csrc.nist.gov/glossary/term/malicious_cyber_activity). However, this definition seems to be rather uncompatible with tradtional machine learning. How would we quantify unauthoraized activity? What parameters, context, vectors, or any other attributes belong to this so called malicious activity? Is accidental requests made by an unknowing user considered malicious? What about a fatal error on a program developed by an authorized user? Computers are machines, made to execute programs and algorithms; they cannot think or reason by themselves. Even machine learning models are just dataset entires converted into numbers by complex mathematical equations that can be used to observe and analyze the correlation and associated of inputs and output; or in other words a function. Regardless, a program still needs to be properly configured to function as intended. If we cannot properly define the behavior of the function, then how could we expect it to behave as intended? If malicious activity is not quantifable, and malicious activity detection is the function, then how could we ever expect a machine to resolve something we ourselves can not? Would we even recognize it?
+Our research for this project left us with more questions than we began. In the realm of cybersecurity, we know that malicious activity is any unauthorized activity that seeks to compromise or impair the confidentiality, integrity, or availabilty of a computer or network system (see csrc.nist.gov/glossary/term/malicious\_cyber\_activity). However, this definition seems to be rather uncompatible with tradtional machine learning. How would we quantify unauthoraized activity? What parameters, context, vectors, or any other attributes belong to this so called malicious activity? Is accidental requests made by an unknowing user considered malicious? What about a fatal error on a program developed by an authorized user? Computers are machines, made to execute programs and algorithms; they cannot think or reason by themselves. Even machine learning models are just dataset entires converted into numbers by complex mathematical equations that can be used to observe and analyze the correlation and associated of inputs and output; or in other words a function. Regardless, a program still needs to be properly configured to function as intended. If we cannot properly define the behavior of the function, then how could we expect it to behave as intended? If malicious activity is not quantifable, and malicious activity detection is the function, then how could we ever expect a machine to resolve something we ourselves can not? Would we even recognize it?
 
 \section*{References}
-https://github.com/fkie-cad/amides
-https://www.kali.org/get-kali/#kali-virtual-machines
-https://www.usenix.org/conference/usenixsecurity24/presentation/uetz
-https://research.splunk.com/attack_data/c503c2fe-7936-11ec-a7f6-acde48001122/
-https://csrc.nist.gov/glossary/term/malicious_cyber_activity
+
 
 \end{document}
